@@ -92,6 +92,7 @@ fi
 DEST_DIR="$HOME"
 
 for file in "$SCRIPTS_REPO_PATH"/*; do
+  [[ -f "$file" ]] || continue
   filename=$(basename -- "$file")
   cp "$file" "$DEST_DIR/"
   chmod +x "$DEST_DIR/$filename"

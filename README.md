@@ -48,3 +48,22 @@ All vaults will sync at 4am every day using a Tasker profile.
 ## Notes
 - You should get a notification if a sync fails. This requires AutoNotification from the PlayStore. To disable this, disable the Sync Error Notification profile. ([not working currently](https://github.com/DovieW/obsidian-android-sync/issues/3))
 - If this repository has new commits that you want, running the `setup` command should pull them down. After which, you may be prompted to run a command to update the setup script itself, if it was updated.
+
+### Read-only status for Android Mods
+
+Install `status-storage.sh` alongside `sync-vaults.sh`, `vaults-status.sh`, and
+`git-sync` in Termux’s home. The worker uses `flock` from Termux’s `util-linux`.
+Only one sync invocation owns the worker lock at a time. A failed vault makes
+the invocation exit nonzero even if every other vault syncs.
+
+`bash "$HOME/vaults-status.sh" --mods-status` has no prompt and performs no
+fetch, update, commit, or push. It reports cached ahead and behind counts,
+working-tree changes, up to 8 conflict paths per vault, and the last observed
+attempt, successful fetch, and successful sync. Zero timestamps mean there is
+no recorded observation. The older interactive command still fetches and shows
+Git status. The machine-readable command stays read-only.
+
+The first line is `mods-vault-status-v1`. Each vault is a tab-separated row
+containing `vault`, its base64-encoded folder name, three epoch timestamps,
+the outcome, pending count, ahead count, behind count, and base64-encoded
+conflict paths. A dash marks omitted conflicts. Counts of -1 are unknown.

@@ -337,10 +337,14 @@ fi
 # fetch remote to get to the current sync state
 # TODO make fetching/pushing optional
 __log_msg "Fetching from $remote_name/$branch_name"
-git fetch $remote_name $branch_name
+git fetch "$remote_name" "$branch_name"
 if [ $? != 0 ] ; then
     __log_msg "git fetch $remote_name returned non-zero. Likely a network problem; exiting."
     exit 3
+fi
+
+if [[ -n "$MODS_FETCH_MARKER" ]]; then
+    date +%s > "$MODS_FETCH_MARKER" || exit 3
 fi
 
 case "$(sync_state)" in
@@ -376,8 +380,11 @@ case "$(sync_state)" in
 	git rebase $remote_name/$branch_name
 	if [[ $? == 0 && -z "$(git_repo_state)" && "ahead" == "$(sync_state)" ]] ; then
 	    __log_msg "Rebasing went fine, pushing..."
-	    git push $remote_name $branch_name:$branch_name
-	    exit_assuming_sync
+	    if git push "$remote_name" "$branch_name:$branch_name"; then
+	        exit_assuming_sync
+	    fi
+	    __log_msg "git push after rebase returned non-zero."
+	    exit 3
 	else
 	    __log_msg "Rebasing failed, likely there are conflicting changes. Resolve them and finish the rebase before repeating git-sync."
 	    exit 1
